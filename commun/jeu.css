@@ -1,0 +1,21 @@
+:root{color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#0b0e13;color:#eef2f5;font:16px/1.4 "Avenir Next","Segoe UI",system-ui,sans-serif}
+body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.haut{flex:none;padding:6px 12px;font-size:14px}
+.haut a{color:#9fb0c0;text-decoration:none}
+.haut a:hover,.haut a:focus-visible{color:#ffc02e}
+.scene{flex:1;min-height:0;min-width:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+canvas{display:block;outline:none;touch-action:none}
+.manette{flex:none;display:none;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px}
+.manette div{display:flex;gap:8px;flex-wrap:wrap}
+.manette button{min-width:52px;height:52px;padding:0 10px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:#1a222d;color:#eef2f5;font:700 16px system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.manette button:active{background:#ffc02e;color:#1a1300}
+@media (hover:none) and (pointer:coarse){.manette{display:flex}}
+dialog{margin:auto;border:1px solid rgba(255,255,255,.2);border-radius:14px;background:#1a222d;color:#eef2f5;padding:22px;width:min(360px,90vw)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog form{display:flex;flex-direction:column;gap:12px}
+dialog input{font:inherit;font-size:18px;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,.3);background:#0b0e13;color:inherit}
+dialog div{display:flex;gap:8px}
+dialog button{font:inherit;font-weight:700;padding:10px 18px;border-radius:9px;border:0;cursor:pointer;background:#2b3644;color:#eef2f5}
+dialog .ok{background:#ffc02e;color:#1a1300}

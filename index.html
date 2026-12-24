@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Goldsword Games</title>
+<meta name="description" content="Les jeux vidéo créés par Lucien, à jouer directement dans le navigateur.">
+<script>
+/* ==========================================================================
+   LISTE DES JEUX
+   Pour ajouter un jeu, copiez un bloc { ... }, collez-le à la suite
+   (n'oubliez pas la virgule entre deux blocs) et changez les valeurs :
+     dossier     : nom exact du sous-dossier du jeu (à côté de ce fichier)
+     titre       : nom affiché
+     description : une ou deux phrases
+     emoji       : une image décorative pour la carte
+   Le jeu s'ouvre sur dossier/index.html, dans un nouvel onglet.
+   ========================================================================== */
+const JEUX = [
+  {
+    dossier: "simulateur-de-conduite",
+    titre: "Conduire à Nantes",
+    description: "Roule dans les vraies rues de Nantes en voiture, à moto, en bus ou en tram. Attention à la police si tu grilles un feu !",
+    emoji: "🚗"
+  },
+  {
+    dossier: "coup-franc",
+    titre: "Coup Franc Légende",
+    description: "Mène ta carrière de tireur de coups francs dans un stade en 3D, du premier club à la Ligue des champions.",
+    emoji: "⚽"
+  },
+  {
+    dossier: "jeu-echecs",
+    titre: "Échecs",
+    description: "Affronte des adversaires de tous niveaux, joue des tournois, résous 100 problèmes et progresse avec 30 leçons.",
+    emoji: "♞"
+  },
+  {
+    dossier: "duel",
+    titre: "Duel au Pistolet",
+    description: "Vise, saute et tire plus vite que ton adversaire. Grimpe du rang Plastique au rang Pro pour débloquer le Battle Royale.",
+    emoji: "🤠"
+  },
+  {
+    dossier: "pong",
+    titre: "Pong",
+    description: "Le grand classique, avec 50 niveaux, des obstacles et un mode ELO pour les meilleurs.",
+    emoji: "🏓"
+  },
+  {
+    dossier: "paris",
+    titre: "Paris",
+    description: "Dés, pile ou face et course de billes : mise tes 500 pièces fictives. Rien à payer, rien à gagner en vrai.",
+    emoji: "🎲"
+  },
+];
+</script>
+<style>
+:root{--bg:#10151c;--card:#1a222d;--ink:#eef2f5;--dim:#9fb0c0;--gold:#ffc02e;--ln:rgba(255,255,255,.12);color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;background:radial-gradient(1200px 600px at 50% -200px,#2a2410,var(--bg));color:var(--ink);font:16px/1.5 "Avenir Next","Segoe UI",system-ui,sans-serif;padding:48px 20px 64px}
+header,main,footer{max-width:960px;margin:0 auto}
+header{text-align:center;margin-bottom:40px}
+h1{font-size:clamp(32px,6vw,52px);line-height:1.1;letter-spacing:-.01em}
+h1 span{color:var(--gold)}
+header p{color:var(--dim);margin-top:10px;font-size:18px}
+#liste{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px}
+.jeu{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:12px}
+.emoji{font-size:44px;line-height:1}
+.jeu h2{font-size:22px;line-height:1.2}
+.jeu p{color:var(--dim);flex:1}
+.jouer{display:inline-block;align-self:flex-start;background:var(--gold);color:#1a1300;font-weight:700;text-decoration:none;padding:11px 20px;border-radius:10px}
+.jouer:hover{filter:brightness(1.08)}
+.jouer:focus-visible{outline:3px solid #fff;outline-offset:3px}
+footer{margin-top:48px;text-align:center;color:var(--dim);font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1><span>Goldsword</span> Games</h1>
+  <p>Des jeux vidéo à jouer directement dans le navigateur, sans rien installer.</p>
+</header>
+<main>
+  <ul id="liste"></ul>
+</main>
+<footer>goldswordapps.com</footer>
+<script>
+const liste = document.getElementById("liste");
+for (const jeu of JEUX) {
+  const li = document.createElement("li");
+  li.className = "jeu";
+  const lien = encodeURIComponent(jeu.dossier) + "/index.html";
+  li.innerHTML = `
+    <div class="emoji" aria-hidden="true"></div>
+    <h2></h2>
+    <p></p>
+    <a class="jouer" target="_blank" rel="noopener">Jouer ▸</a>`;
+  li.querySelector(".emoji").textContent = jeu.emoji || "🎮";
+  li.querySelector("h2").textContent = jeu.titre;
+  li.querySelector("p").textContent = jeu.description;
+  const a = li.querySelector("a");
+  a.href = lien;
+  a.setAttribute("aria-label", "Jouer à " + jeu.titre + " (nouvel onglet)");
+  liste.appendChild(li);
+}
+</script>
+</body>
+</html>
