@@ -265,7 +265,7 @@ def lesson_unlocked(progress, i):
 
 def lesson_playable(progress, i):
     """Peut-on JOUER la leçon (et pas seulement la regarder) ?"""
-    if lesson_done(progress, i):
+    if lesson_done(progress, i) or is_creator(progress.get("pseudo")):
         return True
     return lesson_unlocked(progress, i) and can_start_new(progress, "lessons")
 
@@ -953,9 +953,9 @@ class MenuScene(Scene):
         # cartes Elo (à gauche) : un clic lance le salon classé dans cette cadence
         self.elo_cards = [pygame.Rect(80, 196 + i * 150, 440, 134) for i in range(len(CATEGORIES))]
         self.elo_offsets = [0.0] * len(CATEGORIES)
-        self.buttons = [
-            Button((W - 152, 52, 92, 28), "Modifier", plateforme.changer_pseudo if plateforme.WEB else lambda: app.go(NameScene(app, first=False)),
-                   font=a.f_tiny_b),
+        self.buttons = [            # sur le site, le pseudo se choisit seulement sur la page d'accueil
+            *([] if plateforme.WEB else [Button((W - 152, 52, 92, 28), "Modifier",
+                                                lambda: app.go(NameScene(app, first=False)), font=a.f_tiny_b)]),
             Button((80, H - 62, 140, 42), "Quitter", app.quit),
             Button((236, H - 62, 180, 42), "Boutique", lambda: app.go(ShopScene(app)), selected=True),
         ]

@@ -384,7 +384,7 @@ void main(){float a=vU.x,v=vU.y,s=vU.z,b=abs(v),al=0.,ad=1.;vec3 c=vec3(1.);
 
     const was=st.name,r=await claim(was);if(st.name!==was)return;if(r==='pris'){st.name='';st.res=null;save();role();names();askName(`Le pseudo « ${was} » est déjà pris par un autre joueur. Choisissez-en un autre.`);}else names();}
   function names(){document.querySelectorAll('.me-name').forEach(p=>{p.hidden=!st.name;p.querySelector('span').textContent=st.name||'';p.querySelector('.crea').hidden=!st.creator;});}
-  function askName(msg){if(commun){if(st.name)commun.changer();return;}if($('#pseudo'))return;const first=!st.name,d=document.createElement('section');d.id='pseudo';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','pseudo-t');
+  function askName(msg){if(commun)return;if($('#pseudo'))return;const first=!st.name,d=document.createElement('section');d.id='pseudo';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','pseudo-t');
     d.innerHTML=`<form novalidate><h2 id="pseudo-t">${msg?'Nouveau pseudo':first?'Bienvenue !':'Changer de pseudo'}</h2><label for="pseudo-in">Choisissez votre pseudo, de 2 à 16 caractères. Chaque pseudo est unique. Évitez votre vrai nom.</label><input id="pseudo-in" maxlength="16" autocomplete="off" spellcheck="false"><div id="pseudo-cb" hidden><label for="pseudo-code"></label><input id="pseudo-code" type="password" maxlength="30" autocomplete="off"></div><p id="pseudo-err" role="alert"></p><button class="btn primary big">${first?'Jouer':'Enregistrer'}</button>${first?'':'<button type="button" class="btn">Annuler</button>'}</form>`;
     document.body.appendChild(d);const n=$('#pseudo-in'),cb=$('#pseudo-cb'),co=$('#pseudo-code'),er=t=>{$('#pseudo-err').textContent=t;(cb.hidden?n:co).focus();};n.addEventListener('input',()=>{cb.hidden=true;co.value='';});n.value=st.name||'';n.focus();if(typeof msg==='string')er(msg);
     // null : code accepté ; sinon le message à afficher
@@ -471,7 +471,7 @@ button.coin{background:none;border:0;padding:4px;cursor:pointer}.pack-n{font-fam
     const s=document.createElement('style');s.textContent=css;document.head.appendChild(s);
     const d=document.createElement('section');d.id='shop';d.hidden=true;d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','shop-t');document.body.appendChild(d);
     document.querySelectorAll('#scr-hub .hub-tools,#scr-levels .hub-tools').forEach(t=>t.insertAdjacentHTML('afterbegin','<button class="btn shop-open">Boutique<b></b></button>'));
-    const ME='<p class="me-name" hidden><span></span><i class="crea" hidden>(créator)</i><button type="button">Modifier</button></p>';$('#hub-league').insertAdjacentHTML('beforebegin',ME);
+    const ME='<p class="me-name" hidden><span></span><i class="crea" hidden>(créator)</i>'+(commun?'':'<button type="button">Modifier</button>')+'</p>';$('#hub-league').insertAdjacentHTML('beforebegin',ME);
     $('#continue-box').insertAdjacentHTML('beforebegin','<div class="shop-row"><button class="btn shop-open">Boutique<b></b></button>'+ME+'</div>');
     $('#ft-log').insertAdjacentHTML('beforebegin','<p id="ft-coins" class="coin"></p>');
     document.querySelectorAll('.shop-open').forEach(b=>b.addEventListener('click',show));

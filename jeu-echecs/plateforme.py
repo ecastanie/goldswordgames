@@ -51,11 +51,6 @@ def apres_sauvegarde(chemin):
             js.sauvegarder(f.read())
 
 
-def changer_pseudo():
-    """Dans le navigateur, le pseudo est commun à tous les jeux : il se change sur la page d'accueil."""
-    js.changerPseudo()
-
-
 def police(gras=False):
     """Police fournie avec la version web (None sur Mac/PC : on prend celles du système)."""
     return os.path.join(HERE, "web", "police-gras.otf" if gras else "police.otf") if WEB else None

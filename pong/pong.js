@@ -19,6 +19,7 @@ const touchesLues = () => ec.lire().filter(e => e.type === "touche").map(e => e.
 const CLE = "goldsword-pong";
 const sauve = { unlocked: 0, current_level: 0, elo: 0, ...lireSauvegarde(CLE, {}), pseudo: Pseudo.nom };   // pseudo : celui de la page d'accueil
 const enregistrer = () => ecrireSauvegarde(CLE, sauve);
+const niveauOuvert = () => Pseudo.createur ? 49 : sauve.unlocked;                       // le créateur a tous les niveaux et le mode ELO
 
 // ------------------------------------------------------------ dessin
 function halo(r, c, rayon, alpha) { ec.rect(c, r.x - rayon, r.y - rayon, r.w + 2 * rayon, r.h + 2 * rayon, { alpha: alpha / 255 }); }
@@ -177,13 +178,14 @@ async function resultat(gagne, n, moi, lui, cfg) {
   }
 }
 async function choisirNiveau() {
+  const ouverts = niveauOuvert();
   let sel = sauve.current_level;
   for (;;) {
     await ec.image();
     for (const c of touchesLues()) {
       if (c === "ArrowUp") sel = (sel + 49) % 50;
       if (c === "ArrowDown") sel = (sel + 1) % 50;
-      if (VALIDER.includes(c) && sel <= sauve.unlocked) return sel;
+      if (VALIDER.includes(c) && sel <= ouverts) return sel;
       if (c === "Escape") return null;
     }
     ec.fond(niveaux[sel].bg);
@@ -191,8 +193,8 @@ async function choisirNiveau() {
     const debut = borne(sel - 3, 0, 43);
     for (let k = 0; k < 7; k++) {
       const i = debut + k, n = niveaux[i], y = 88 + k * 68, num = String(i + 1).padStart(2, "0");
-      if (i === sel) ec.rect(i > sauve.unlocked ? [55, 55, 55] : n.accent, L / 2 - 210, y - 4, 420, 62, { trait: 2, rayon: 6 });
-      if (i > sauve.unlocked) centre(`${num}. ???  [verrouillé]`, T_SM, i === sel ? GRIS : [55, 55, 55], y + 20);
+      if (i === sel) ec.rect(i > ouverts ? [55, 55, 55] : n.accent, L / 2 - 210, y - 4, 420, 62, { trait: 2, rayon: 6 });
+      if (i > ouverts) centre(`${num}. ???  [verrouillé]`, T_SM, i === sel ? GRIS : [55, 55, 55], y + 20);
       else if (i === sel) { centre(`${num}. ${n.name}`, T_MD, n.accent, y + 2); centre(n.description, T_XS, BLANC, y + 36); }
       else centre(`${num}. ${n.name}`, T_SM, GRIS, y + 20);
     }
@@ -215,8 +217,30 @@ function cfgElo(elo) {
   if (k >= 11) Object.assign(cfg, { ai_error: 0, ai_predict: 1, ai_react_min: 1, ai_react_max: 1 });
   return cfg;
 }
-async function partieElo() {
-  const elo = sauve.elo, cfg = cfgElo(elo), [nom, coul] = rang(elo);
+// le créateur choisit le rang à essayer : null = sa vraie partie classée, undefined = retour
+async function choisirRang() {
+  const n = ELO_RANKS.length + 1; let sel = 0;
+  for (;;) {
+    await ec.image();
+    for (const e of ec.lire()) {
+      if (e.cle === "ArrowUp") sel = (sel + n - 1) % n;
+      if (e.cle === "ArrowDown") sel = (sel + 1) % n;
+      const clic = e.type === "clic" ? Math.floor((e.y - 74) / 36) : -1;
+      if (clic >= 0 && clic < n) sel = clic;
+      if (VALIDER.includes(e.cle) || clic === sel) return sel ? ELO_RANKS[sel - 1][0] : null;
+      if (e.cle === "Escape") return undefined;
+    }
+    ec.fond(ELO_FOND); centre("CRÉATEUR : CHOISIS LE RANG À TESTER", T_MD, ELO_OR, 22);
+    for (let i = 0; i < n; i++) {
+      const y = 74 + i * 36, [t, c] = i ? [ELO_RANKS[i - 1][1], ELO_RANKS[i - 1][2]] : [`Partie classée (${sauve.elo} ELO)`, BLANC];
+      if (i === sel) ec.rect(ELO_OR, L / 2 - 180, y, 360, 34, { trait: 2, rayon: 6 });
+      centre(t, T_SM, c, y + 5);
+    }
+    centre("↑↓ Choisir    ENTRÉE Jouer    ÉCHAP Retour", T_XS, GRIS, H - 22);
+  }
+}
+async function partieElo(test = null) {
+  const elo = test ?? sauve.elo, cfg = cfgElo(elo), [nom, coul] = rang(elo);
   let moi = 0, lui = 0, sm = 0, sl = 0;
   const t = new Terrain(cfg, () => {
     scores(moi, lui, ELO_OR); centre(`${sm}  —  ${sl}`, T_SM, GRIS, 18);
@@ -239,6 +263,7 @@ async function partieElo() {
     const gagne = moi >= SCORE_MAX;
     if (gagne) sm++; else sl++;
     if (sm >= SETS_MAX || sl >= SETS_MAX) {
+      if (test !== null) return resultatElo(sm > sl, elo, elo, sm, sl, true);
       const s = ELO_SCORES[rangIdx(elo)];
       sauve.elo = Math.max(0, elo + (sm > sl ? s[sl] : s[5 - sm])); enregistrer();
       return resultatElo(sm > sl, elo, sauve.elo, sm, sl);
@@ -251,7 +276,7 @@ async function partieElo() {
     await compte();
   }
 }
-async function resultatElo(gagne, avant, apres, sm, sl) {
+async function resultatElo(gagne, avant, apres, sm, sl, test = false) {
   const diff = apres - avant, [n0] = rang(avant), [n1, c1] = rang(apres);
   for (;;) {
     await ec.image();
@@ -259,7 +284,8 @@ async function resultatElo(gagne, avant, apres, sm, sl) {
     ec.fond(ELO_FOND); ec.ligne([40, 38, 30], L / 2, 0, L / 2, H);
     centre(gagne ? "VICTOIRE !" : "DÉFAITE", T_XL, gagne ? VERT : ROUGE, H / 2 - 160);
     centre(`${sm}  —  ${sl}`, T_LG, BLANC, H / 2 - 80);
-    centre(`ELO : ${avant}  →  ${apres}  (${diff >= 0 ? "+" : ""}${diff})`, T_MD, ELO_OR, H / 2 - 20);
+    if (test) centre("Test : ton ELO ne change pas", T_MD, ELO_OR, H / 2 - 20);
+    else centre(`ELO : ${avant}  →  ${apres}  (${diff >= 0 ? "+" : ""}${diff})`, T_MD, ELO_OR, H / 2 - 20);
     centre(n0 === n1 ? n1 : `${apres > avant ? "PROMOTION" : "RELÉGATION"}  ${n0} → ${n1}`, T_MD, c1, H / 2 + 30);
     centre("ENTRÉE — Rejouer", T_SM, BLANC, H / 2 + 85); centre("ÉCHAP — Menu principal", T_SM, GRIS, H / 2 + 119);
   }
@@ -304,7 +330,6 @@ async function classement() {
     await ec.image();
     for (const c of touchesLues()) {
       if (c === "Escape") { vivant = false; return; }
-      if (c === "n") Pseudo.changer();
       if (c === "r" && (lignes || erreur)) charger();
     }
     ec.fond(ELO_FOND); centre("CLASSEMENT MONDIAL", T_LG, ELO_OR, 12); ec.ligne(GRIS, 30, 60, L - 30, 60);
@@ -323,14 +348,14 @@ async function classement() {
     }
     const place = lignes ? `#${lignes.findIndex(e => e[0] === sauve.pseudo) + 1} / ${lignes.length}   ` : "";
     centre(`${place}${modeElo ? `ELO ${sauve.elo}` : `Niveau ${sauve.unlocked + 1}`}   Pseudo : ${sauve.pseudo}`, T_XS, ELO_OR, H - 46);
-    centre("N — Changer pseudo   R — Actualiser   ÉCHAP — Retour", T_XS, GRIS, H - 24);
+    centre("R — Actualiser   ÉCHAP — Retour", T_XS, GRIS, H - 24);
   }
 }
 
 // ------------------------------------------------------------ menu principal
 let choixMenu = 0;
 async function menu() {
-  const options = ["Jouer", "Choisir le niveau", "Mode ELO", "Gains d'ELO", "Classement"], eloOuvert = sauve.unlocked >= 49;
+  const options = ["Jouer", "Choisir le niveau", "Mode ELO", "Gains d'ELO", "Classement"], eloOuvert = niveauOuvert() >= 49;
   const verrou = o => o.includes("ELO") && !eloOuvert;
   for (;;) {
     await ec.image();
@@ -349,6 +374,7 @@ async function menu() {
       centre(t, p, c, y);
       if (s) ec.rect(c, L / 2 - w / 2 - 12, y - 6, w + 24, p.px * 1.15 + 12, { trait: 2, rayon: 5 });
     });
+    if (Pseudo.createur) centre(`${sauve.pseudo} — CRÉATEUR`, T_SM, ELO_OR, 146);
     if (!eloOuvert) centre("Atteignez le niveau 50 pour débloquer le Mode ELO", T_XS, GRIS, H - 46);
     centre("↑↓ Naviguer    ENTRÉE Sélectionner", T_XS, GRIS, H - 24);
   }
@@ -368,7 +394,10 @@ async function menu() {
         if (r === "suivant") { sauve.current_level = Math.min(sauve.current_level + 1, 49); sauve.unlocked = Math.max(sauve.unlocked, sauve.current_level); enregistrer(); }
       }
     }
-    if (action === "Mode ELO") while (await partieElo() === "rejouer");
+    if (action === "Mode ELO") {
+      const test = Pseudo.createur ? await choisirRang() : null;
+      if (test !== undefined) while (await partieElo(test) === "rejouer");
+    }
     if (action === "Gains d'ELO") await tableauElo();
     if (action === "Classement") await classement();
   }

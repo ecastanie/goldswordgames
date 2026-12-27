@@ -171,6 +171,7 @@ const chargerObstacles = nom => (RANK_OBSTACLES[nom] || []).map(([type, x, y, w,
 const CLE = "goldsword-duel", sauve = lireSauvegarde(CLE, { current: null, players: {} });
 const profil = () => sauve.players[sauve.current];
 const enregistrer = () => ecrireSauvegarde(CLE, sauve);
+const brOuvert = () => Pseudo.createur || profil().elo >= ELO_BR;     // le créateur a toujours le Battle Royale
 function choisirProfil(nom) {
   sauve.current = nom;
   sauve.players[nom] ??= { name: nom, elo: 0, wins: 0, losses: 0, achievements: [], win_streak: 0, br_xp: 0, br_level: 1, br_games: 0, br_wins: 0, br_kills_total: 0, br_best_placement: 10 };
@@ -279,13 +280,16 @@ class BattleRoyale {
 }
 
 // ============================================================ jeu
+const caseMap = i => new Rect((L - 8 * 102) / 2 + (i % 8) * 102, 240 + Math.floor(i / 8) * 88, 90, 80);     // vignette de la page « Maps »
 const jeu = {
   etat: "menu", joueur: new Joueur(), adv: [new Adversaire()], moi: 0, lui: 0, retard: 0, theme: RANK_THEMES.Plastique, obstacles: [], defile: 0, debut: 0,
   boutons: ["Jouer", "Battle Royale", "Commandes", "ELO", "Gains ELO", "Classement", "Maps", "Achievements"].map((t, i) => [t, new Rect(MX - 85, 215 + i * 36, 170, 30)]),
 
   manche() { this.joueur.reset(); this.adv.forEach(a => a.reset()); this.etat = "decompte"; this.debut = maintenant(); },
-  partie() {
-    const elo = profil().elo, nom = nomRang(elo), n = RANK_BOT_COUNT[nom] || 1;
+  // test : rang essayé par le créateur depuis « Maps » (le profil ne change pas)
+  partie(test = null) {
+    this.test = test;
+    const nom = test ?? nomRang(profil().elo), n = RANK_BOT_COUNT[nom] || 1;
     this.moi = this.lui = this.retard = 0;
     this.adv = n >= 3 ? [new Adversaire(X_ADV + 30), new Adversaire(X_ADV + 15, ORANGE, ORANGE_F), new Adversaire(X_ADV, [180, 50, 200], [120, 30, 140])]
       : n === 2 ? [new Adversaire(), new Adversaire(X_ADV - 50, ORANGE, ORANGE_F)] : [new Adversaire()];
@@ -294,6 +298,7 @@ const jeu = {
     this.manche();
   },
   finPartie() {
+    if (this.test) { this.bilan = { succes: [] }; this.etat = "bilan"; return; }
     const p = profil(), avant = p.elo, change = ELO_TABLES[nomRang(avant)][`${this.moi}-${this.lui}`] || 0;
     p.elo = Math.max(0, avant + change);
     if (this.moi > this.lui) { p.wins++; p.win_streak++; } else { p.losses++; p.win_streak = 0; }
@@ -309,13 +314,13 @@ const jeu = {
   },
   valider() {
     if (this.etat === "fin_manche") { if (this.moi >= MANCHES || this.lui >= MANCHES) this.finPartie(); else this.manche(); }
-    else if (this.etat === "bilan") this.etat = "menu";
+    else if (this.etat === "bilan") this.etat = this.test ? "Maps" : "menu";
     else if (this.etat === "br" && this.joueur.mort) this.finBR();
     else if (this.etat === "bilanBR") { this.joueur.x0 = X_JOUEUR; this.joueur.sens = 1; this.joueur.reset(); this.etat = "menu"; }
   },
   menu(t) {
-    const br = profil().elo >= ELO_BR;
-    if (t === "Jouer") { if (!br) this.partie(); }
+    const br = brOuvert();
+    if (t === "Jouer") { if (!br || Pseudo.createur) this.partie(); }
     else if (t === "Battle Royale") { if (br) { this.br = new BattleRoyale(this.joueur); this.etat = "br"; this.debut = maintenant(); } }
     else { this.etat = t; this.defile = 0; }
   },
@@ -324,13 +329,17 @@ const jeu = {
       const page = this.boutons.slice(2).some(b => b[0] === this.etat);
       if (e.type === "clic") {
         if (this.etat === "menu") { const b = this.boutons.find(b => b[1].contient(e.x, e.y)); if (b) this.menu(b[0]); }
-        else if (page) { if (RETOUR.contient(e.x, e.y)) this.etat = "menu"; }
+        else if (page) {
+          const k = this.etat === "Maps" && Pseudo.createur ? RANKS.findIndex((_, i) => caseMap(i).contient(e.x, e.y)) : -1;
+          if (RETOUR.contient(e.x, e.y)) this.etat = "menu"; else if (k >= 0) this.partie(RANKS[k][1]);
+        }
         else this.valider();
       } else if (page) {
         const s = e.type === "molette" ? e.sens : e.cle === "ArrowUp" ? -1 : e.cle === "ArrowDown" ? 1 : 0;
         this.defile = borne(this.defile + s * 20, 0, ACHIEVEMENTS.length * 20 - 150);
         if (e.cle === "Escape") this.etat = "menu";
-      } else if (e.cle === "Enter") this.valider();
+      } else if (e.cle === "Escape" && this.test && ["decompte", "combat", "fin_manche"].includes(this.etat)) this.etat = "Maps";
+      else if (e.cle === "Enter") this.valider();
       else if (e.cle === "e" && (this.etat === "combat" || (this.etat === "br" && this.enJeu() && !this.joueur.mort))) this.joueur.tirer();
     }
   },
@@ -383,11 +392,11 @@ const jeu = {
   pages: {
     menu() {
       message("DUEL AU PISTOLET", JAUNE, -60);
-      const p = profil(), [n, c] = rang(p.elo), br = p.elo >= ELO_BR;
-      const t = `${p.name}  |  ${n} (${p.elo} ELO)`, w = ec.largeur(t, PETIT);
+      const p = profil(), [n, c] = rang(p.elo), br = brOuvert();
+      const t = `${p.name}${Pseudo.createur ? " (CRÉATEUR)" : ""}  |  ${n} (${p.elo} ELO)`, w = ec.largeur(t, PETIT);
       ec.rect([40, 40, 40], MX - w / 2 - 12, 180, w + 24, 24, { rayon: 8 }); ctr(t, PETIT, c, 192);
       for (const [t, r] of this.boutons) {
-        const gris = (t === "Jouer" && br) || (t === "Battle Royale" && !br);
+        const gris = (t === "Jouer" && br && !Pseudo.createur) || (t === "Battle Royale" && !br);
         bouton(r, t, { gris });
         if (gris && t !== "Jouer") ec.texte(`[${ELO_BR} ELO]`, VERROU, [60, 60, 60], r.right + 8, r.y + 9);
       }
@@ -436,8 +445,9 @@ const jeu = {
         const x = x0 + (i % 8) * 102, y = 240 + Math.floor(i / 8) * 88, [ciel, sol, trait] = RANK_THEMES[nom];
         ec.rect(ciel, x, y, mw, mh); ec.rect(sol, x, y + sol0, mw, mh - sol0); ec.rect(trait, x, y + sol0, mw, 1);
         for (const [, ox, oy, ow, oh] of RANK_OBSTACLES[nom]) ec.rect(trait, x + Math.trunc(ox * sx), y + Math.trunc((oy - HUD) * sy), Math.max(2, Math.trunc(ow * sx)), Math.max(2, Math.trunc(oh * sy)));
-        ec.rect([200, 200, 200], x, y, mw, mh, { trait: 1 }); ctr(nom, PETIT, c, y + mh + 10, x + mw / 2);
+        ec.rect([200, 200, 200], x, y, mw, mh, { trait: Pseudo.createur && caseMap(i).contient(ec.souris.x, ec.souris.y) ? 3 : 1 }); ctr(nom, PETIT, c, y + mh + 10, x + mw / 2);
       });
+      if (Pseudo.createur) ctr("Créateur : clique sur une map pour la tester (ÉCHAP pour quitter le test)", MOYEN, [50, 50, 50], 150);
     },
     Achievements() {
       message("ACHIEVEMENTS", JAUNE);
@@ -458,6 +468,7 @@ const jeu = {
       ec.rect([40, 40, 40], MX - 260, 160, 520, 235 + b.succes.length * 22, { rayon: 12 });
       message(g ? "VICTOIRE !" : "DÉFAITE !", g ? JAUNE : ROUGE);
       ctr(`Score : ${this.moi} - ${this.lui}`, MOYEN, BLANC, 255);
+      if (this.test) { ctr(`Test du rang ${this.test} : ton ELO ne change pas`, MOYEN, JAUNE, 300); ctr("ENTRÉE ou clic pour revenir aux maps", PETIT, GRIS, 350); return; }
       ctr(`ELO : ${b.avant}  →  ${b.apres}  (${b.change >= 0 ? "+" : ""}${b.change})`, MOYEN, b.change >= 0 ? VERT : ROUGE, 290);
       const [n, c] = rang(b.apres); ctr(`Rang : ${n}`, MOYEN, c, 325);
       b.succes.forEach((a, i) => ctr(`Achievement : ${a.name} !`, PETIT, JAUNE, 355 + i * 22));
@@ -473,6 +484,6 @@ const jeu = {
 };
 
 (async () => {
-  if (!Pseudo.nom) { decor(jeu.theme); return message("DUEL AU PISTOLET", JAUNE); }   // la page se recharge dès que le pseudo est choisi
+  if (!Pseudo.nom) { decor(jeu.theme); return message("DUEL AU PISTOLET", JAUNE); }   // pas encore de pseudo : retour à l'accueil
   for (;;) { await ec.image(); jeu.evenements(); jeu.maj(); jeu.dessiner(); }
 })();

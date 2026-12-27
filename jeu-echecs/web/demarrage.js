@@ -43,9 +43,8 @@ new ResizeObserver(caler).observe(scene);
 // ------------------------------------------------------------ démarrage
 const etape = (n, t) => { document.getElementById("barre").value = n; document.getElementById("etape").textContent = t; };
 const script = src => new Promise((ok, non) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => non(new Error(src)); document.head.append(s); });
-globalThis.changerPseudo = () => Pseudo.changer();
 (async () => {
-  if (!Pseudo.nom) return;                             // la page se recharge dès que le pseudo est choisi
+  if (!Pseudo.nom) return;                             // pas encore de pseudo : retour à l'accueil
   try {
     etape(1, "Chargement de Python… (plus long la première fois)");
     await script(PYODIDE + "pyodide.js");

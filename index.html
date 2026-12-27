@@ -101,7 +101,7 @@ function afficherPseudo() {
   joueur.querySelector("button").onclick = async () => { if (await Pseudo.demander()) { afficherPseudo(); joueur.querySelector("button").focus(); } };
 }
 afficherPseudo();
-// un jeu renvoie ici avec #pseudo pour changer de pseudo
+// un jeu renvoie ici avec #pseudo le joueur qui n'a pas encore de pseudo
 const ouvrirPseudo = () => { if (location.hash === "#pseudo") { history.replaceState(null, "", location.pathname); joueur.querySelector("button").click(); } };
 ouvrirPseudo(); addEventListener("hashchange", ouvrirPseudo);
 const liste = document.getElementById("liste");
@@ -120,6 +120,8 @@ for (const jeu of JEUX) {
   const a = li.querySelector("a");
   a.href = lien;
   a.setAttribute("aria-label", "Jouer à " + jeu.titre + " (nouvel onglet)");
+  // sans pseudo, on le choisit d'abord, puis le jeu s'ouvre
+  a.addEventListener("click", async e => { if (Pseudo.nom) return; e.preventDefault(); if (await Pseudo.demander()) { afficherPseudo(); location.href = lien; } });
   liste.appendChild(li);
 }
 </script>

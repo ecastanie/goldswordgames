@@ -1,5 +1,6 @@
 /* Pseudo unique du joueur, commun à tous les jeux : choisi sur la page d'accueil, gardé dans ce navigateur.
-   Dans un jeu, <script src="../commun/pseudo.js" data-jeu> demande le pseudo au joueur qui n'en a pas encore.
+   Dans un jeu, <script src="../commun/pseudo.js" data-jeu> renvoie à l'accueil le joueur qui n'en a pas encore.
+   Pseudo.createur est vrai pour le créateur : chaque jeu lui donne alors ses avantages.
    « Goldsword » est réservé au créateur : il faut son code, dont seule l'empreinte figure ici (le même que CODE dans simulateur-de-conduite/js/ui.js). */
 "use strict";
 window.Pseudo = (() => {
@@ -18,9 +19,9 @@ window.Pseudo = (() => {
   const ancien = () => [lire("coup-franc-legende-v1-boutique")?.name, lire("goldsword-echecs")?.pseudo, lire("goldsword-duel")?.current, lire("goldsword-paris")?.pseudo, lire("goldsword-pong")?.pseudo]
     .find(n => typeof n === "string" && n !== "Joueur" && n.length <= 16 && !erreur(n)) ?? "";
 
-  function demander(annulable = true) {
+  function demander() {
     return new Promise(ok => {
-      if (document.getElementById("choix-pseudo")) return;
+      if (document.getElementById("choix-pseudo")) return ok(false);
       const d = document.createElement("dialog"), q = x => d.querySelector(x); d.id = "choix-pseudo"; d.setAttribute("aria-labelledby", "cp-titre");
       d.innerHTML = `<style>
 #choix-pseudo{margin:auto;width:min(400px,calc(100vw - 32px));box-sizing:border-box;padding:24px;border:1px solid rgba(255,255,255,.2);border-radius:16px;background:#1a222d;color:#eef2f5;font:16px/1.45 "Avenir Next","Segoe UI",system-ui,sans-serif;text-align:left}
@@ -33,14 +34,13 @@ window.Pseudo = (() => {
 <form novalidate><h2 id="cp-titre">Ton pseudo</h2><p>Le même dans tous les jeux. Évite ton vrai nom.</p>
 <label>Pseudo<input id="cp-nom" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="cp-err"></label>
 <label id="cp-secret" hidden>Ce pseudo est celui du créateur. Entre ton code :<input id="cp-code" type="password" autocomplete="off" aria-describedby="cp-err"></label>
-<p id="cp-err" role="alert"></p><div class="cp-b"><button class="ok">Valider</button>${annulable ? '<button type="button">Annuler</button>' : ""}</div></form>`;
+<p id="cp-err" role="alert"></p><div class="cp-b"><button class="ok">Valider</button><button type="button">Annuler</button></div></form>`;
       const n = q("#cp-nom"), z = q("#cp-secret"), c = q("#cp-code"), dire = (t, ou) => { q("#cp-err").textContent = t; ou.focus(); };
       const fin = v => { d.close(); d.remove(); ok(v); };
       n.value = nom || ancien();
       n.addEventListener("input", () => { z.hidden = true; c.value = ""; q("#cp-err").textContent = ""; });
-      for (const t of ["keydown", "keyup", "keypress"]) d.addEventListener(t, e => e.stopPropagation());   // les jeux ne doivent pas voir ces touches
-      d.addEventListener("cancel", e => { e.preventDefault(); if (annulable) fin(false); });
-      q("button[type=button]")?.addEventListener("click", () => fin(false));
+      d.addEventListener("cancel", e => { e.preventDefault(); fin(false); });
+      q("button[type=button]").addEventListener("click", () => fin(false));
       q("form").addEventListener("submit", e => {
         e.preventDefault();
         let v = n.value.trim(); const err = erreur(v), r = reserve(v);
@@ -57,7 +57,7 @@ window.Pseudo = (() => {
     });
   }
 
-  const jeu = document.currentScript.hasAttribute("data-jeu");
-  if (jeu && !nom) addEventListener("DOMContentLoaded", () => demander(false).then(() => location.reload()));
-  return { get nom() { return nom; }, get createur() { return createur; }, demander, changer() { location.href = "../index.html#pseudo"; } };
+  // un jeu ne demande jamais le pseudo : il renvoie à la page d'accueil le joueur qui n'en a pas encore
+  if (document.currentScript.hasAttribute("data-jeu") && !nom) location.replace("../index.html#pseudo");
+  return { get nom() { return nom; }, get createur() { return createur; }, demander };
 })();

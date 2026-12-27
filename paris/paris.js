@@ -84,14 +84,14 @@ const pages = {
   lobby() {
     const carte = (h, cl, e, t, d, m, s = "") => `<a href="#${h}" class="game-card ${cl}" ${s}><div class="game-card-emoji">${e}</div><h3 class="game-card-title">${t}</h3><p class="game-card-desc">${d}</p><div class="game-card-multiplier">${m}</div></a>`;
     const stat = (v, t) => `<div class="stat-card"><span class="stat-value">${v}</span><span class="stat-label">${t}</span></div>`;
-    app.innerHTML = `<div class="page"><header class="page-header"><div><p class="greeting">Salut, <strong>${echapper(joueur.pseudo)}</strong> 👋</p><h2 class="header-title">Choisis ton jeu</h2></div>${solde()}</header>
-      ${joueur.coins < 1 ? '<button class="btn btn-primary btn-full" id="recharge" style="margin-bottom:16px">Plus de pièces ? Repartir avec 500 🪙</button>' : ""}
+    app.innerHTML = `<div class="page"><header class="page-header"><div><p class="greeting">Salut, <strong>${echapper(joueur.pseudo)}</strong>${Pseudo.createur ? ' <b style="color:var(--gold)">CRÉATEUR</b>' : ""} 👋</p><h2 class="header-title">Choisis ton jeu</h2></div>${solde()}</header>
+      ${joueur.coins < 1 || Pseudo.createur ? `<button class="btn btn-primary btn-full" id="recharge" style="margin-bottom:16px">${Pseudo.createur ? "Créateur : +500 🪙" : "Plus de pièces ? Repartir avec 500 🪙"}</button>` : ""}
       <div class="games-grid">${carte("des", "game-dice", "🎲", "Lancer de Dés", "Choisis un chiffre de 1 à 6", "×5 si tu gagnes")}
       ${carte("piece", "game-coin", "🪙", "Pile ou Face", "50% de chance de gagner", "×1.9 si tu gagnes")}
       ${carte("billes", "game-marble", "🔮", "Circuit de Billes", "10 billes — parie sur la gagnante", "🥇×4  🥈×3  🥉×2", 'style="grid-column:span 2"')}</div>
       <div class="lobby-stats"><h3 class="section-title">Tes stats</h3><div class="stats-grid">${stat(joueur.total, "Paris joués")}${stat(joueur.gagnes, "Victoires")}
       ${stat(joueur.total ? Math.round(joueur.gagnes / joueur.total * 100) + "%" : "—", "% Victoire")}</div></div></div>${nav("lobby")}`;
-    $("#recharge")?.addEventListener("click", () => { joueur.coins = DEPART; enregistrer(); afficher(); });
+    $("#recharge")?.addEventListener("click", () => { joueur.coins = arrondi(Pseudo.createur ? joueur.coins + DEPART : DEPART); enregistrer(); afficher(); });
   },
   historique() {
     const icone = { "dés": "🎲", billes: "🔮" };
