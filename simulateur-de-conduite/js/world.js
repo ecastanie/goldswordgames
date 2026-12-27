@@ -382,17 +382,16 @@ G.world = {
     /* gouttes : un nuage de points par fontaine, animé seulement à proximité */
     const dot = canvasTex(32, 32, (x, w, h) => { const g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.5, 'rgba(225,240,250,.7)'); g.addColorStop(1, 'rgba(225,240,250,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
     const pm = new T3.PointsMaterial({ size: .11, map: dot, transparent: true, depthWrite: false, color: 0xeaf6ff, opacity: .85 });
+    /* souffle de la trompe du Grand Éléphant */ { const J = G.monuments.jet(), S = spray(J.x, J.z, J.F); S.on = J.on; for (let i = 0; i < 150; i++) { const v = 5.5 + (i * 37 % 20) / 11, e = J.a + ((i * 53 % 21) / 21 - .5) * .3, q = ((i * 71 % 23) / 23 - .5) * .9; S.P.push(J.x, J.y, J.z, J.dx * Math.cos(e) * v - J.dz * q, Math.sin(e) * v, J.dz * Math.cos(e) * v + J.dx * q, 2.1, i * 2.1 / 150); } }
     for (const S of W.sprays) { const n = S.P.length / 8, g = new T3.BufferGeometry(); g.setAttribute('position', new T3.BufferAttribute(new Float32Array(n * 3), 3)); const m = new T3.Points(g, pm); m.frustumCulled = false; m.renderOrder = 27; m.visible = false; sc.add(m); S.m = m; }
   },
   /* animation des fontaines (gouttes et clapotis) près du joueur */
-  splash(t) { const p = G.player; if (!p || !this.sprays) return; if (this.waterN) this.waterN.offset.set(t * .03, t * .02);
-    for (const S of this.sprays) { const on = Math.hypot(S.x - p.x, S.z - p.z) < 180 && !G.foot.in; S.m.visible = on; if (!on) continue; const P = S.P, a = S.m.geometry.attributes.position, A = a.array, k = S.k;
+  splash(t) { const p = G.player; if (!p || !this.sprays) return; G.monuments.anim(t, p.x, p.z); if (this.waterN) this.waterN.offset.set(t * .03, t * .02);
+    for (const S of this.sprays) { const on = Math.hypot(S.x - p.x, S.z - p.z) < 180 && !G.foot.in && (!S.on || S.on(t)); S.m.visible = on; if (!on) continue; const P = S.P, a = S.m.geometry.attributes.position, A = a.array, k = S.k;
       for (let i = 0, j = 0; i < P.length; i += 8, j += 3) { const T = P[i + 6], u = (t + P[i + 7]) % T; A[j] = P[i] + P[i + 3] * u; A[j + 1] = P[i + 1] + P[i + 4] * u - 4.9 * u * u + k; A[j + 2] = P[i + 2] + P[i + 5] * u; } a.needsUpdate = true; } },
   landmarks() {
     const LA = 47.2145, LO = -1.5550, K = 111320 * Math.cos(LA * Math.PI / 180), ll = (a, o) => [(o - LO) * K, -(a - LA) * 111132], W = this;
-    /* grues Titan et Anneaux de Buren : voir monuments.js */
-    { // l'Éléphant des Machines
-      const g = new Geo(), w = [.62, .46, .3], d = [.3, .26, .22], S = (x, y, z, a, b, c, col) => g.add(new T3.SphereGeometry(1, 16, 12), M4(x, y, z, 0, 0, 0, a, b, c), col); S(0, 7.2, 0, 5, 3.4, 2.9, w); S(5.6, 8, 0, 2.1, 2.4, 1.9, w); for (const s of [-1, 1]) { S(4.7, 8, s * 2.5, 1.5, 2.1, .25, [.5, .36, .24]); for (const x of [-3, 3]) { g.add(new T3.CylinderGeometry(.95, .8, 5.4, 12), M4(x, 2.7, s * 1.6), w); g.add(new T3.CylinderGeometry(1, 1.05, .5, 12), M4(x, .25, s * 1.6), d); } g.add(new T3.ConeGeometry(.25, 3, 8), M4(7.8, 5.8, s * .9, 0, 0, -2.3), [.92, .88, .78]); } for (let k = 0; k < 9; k++) S(7.4 + Math.sin(k * .35) * .9, 7.4 - k * .75, 0, .62 - k * .04, .55, .62 - k * .04, k % 2 ? w : d); g.add(BOX, M4(-.4, 11, 0, 0, 0, 0, 5, .3, 4.4), d); for (const x of [-2.6, 1.8]) for (const z of [-2, 2]) g.add(BOX, M4(x, 12.1, z, 0, 0, 0, .15, 2.2, .15), d); g.add(BOX, M4(-.4, 13.2, 0, 0, 0, 0, 5.4, .2, 4.8), [.6, .2, .15]); const m = new T3.Mesh(g.build(), new T3.MeshStandardMaterial({ vertexColors: true, roughness: .65 })), p = ll(47.20645, -1.56435); m.position.set(p[0], 0, p[1]); m.rotation.y = .5; m.castShadow = true; m.renderOrder = 10; this.scene.add(m); }
+    /* grues Titan, Anneaux de Buren et Machines de l'île : voir monuments.js */
   },
   /* arbres et poteaux encore debout autour d'un point */
   nearPosts(x, z, f, R = 4) { for (let i = x - R >> 3; i <= x + R >> 3; i++) for (let j = z - R >> 3; j <= z + R >> 3; j++) { const L = this.posts.get(i + ',' + j); if (L) for (const p of L) if (!(p[3] && p[3].down)) f(p); } },
