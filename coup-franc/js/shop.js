@@ -373,7 +373,7 @@ void main(){float a=vU.x,v=vU.y,s=vU.z,b=abs(v),al=0.,ad=1.;vec3 c=vec3(1.);
   // créateur : le compte vérifié, le pseudo goldsword ET le code secret déjà donné sur cet appareil
   function role(){const c=!!mine&&st.code===mine&&keyOf(st.name||'')===MAIN;X.levels(c);if(c===!!st.creator)return;st.creator=c;save();names();labels();apply();X.changed();if(open)render();}
   // 'ok' réservé, 'pris' déjà à quelqu'un d'autre, 'plus tard' base injoignable
-  async function claim(name){const s=await wait(server(),9000).catch(()=>null);if(!s)return 'plus tard';const key=keyOf(name),d=s.db.doc('pseudos/'+key);
+  async function claim(name){const s=await wait(server(),9000).catch(()=>null);if(isMain(name)&&!mine)return 'pris';if(!s)return 'plus tard';const key=keyOf(name),d=s.db.doc('pseudos/'+key);
     try{if(!s.uid){const q=await wait(d.get(),9000);return q.exists?'pris':'plus tard';}const taken=q=>{const v=q.exists&&q.data();return v&&v.owner&&v.owner!==s.uid;};let q=await wait(d.get(),9000);if(taken(q))return 'pris';if(!(q.exists&&q.data().owner===s.uid&&q.data().name===name)){const l=await wait(d.acquire({holder:s.uid+':'+Math.random().toString(36).slice(2),ttlMs:8000}),9000);q=await wait(d.get(),9000);if(taken(q)||!l.acquired)return 'pris';await wait(d.set({name,owner:s.uid}),9000);}
       const old=st.res;st.res=key;save();if(old&&old!==key&&old!==MAIN){const o=s.db.doc('pseudos/'+old),p=await wait(o.get(),9000);if(p.exists&&p.data().owner===s.uid)await o.delete();}return 'ok';}catch(e){return 'plus tard';}}
   // code secret du créateur : seule son empreinte est gardée, dans l'espace privé de son compte
@@ -393,7 +393,7 @@ void main(){float a=vU.x,v=vU.y,s=vU.z,b=abs(v),al=0.,ad=1.;vec3 c=vec3(1.);
       else if(await hash(c)!==have){co.value='';return c?'Code faux.':'Entrez le code secret.';}
       st.code=mine;return null;}catch(e){return 'Connexion impossible. Réessayez.';}}
     d.querySelector('form').addEventListener('submit',async e=>{e.preventDefault();if(d.dataset.busy)return;const v=n.value.trim().replace(/\s+/g,' ');if([...norm(v)].length<2){er('Il faut au moins 2 lettres ou chiffres.');return;}
-      const b=d.querySelector('.primary'),t=b.textContent;d.dataset.busy=1;n.readOnly=true;b.disabled=true;b.textContent='Vérification…';er('');const r=await claim(v),k=null;delete d.dataset.busy;n.readOnly=false;b.disabled=false;b.textContent=t;if(r==='pris'){er(`« ${v} » est déjà pris. Choisissez un autre pseudo.`);n.select();return;}
+      const b=d.querySelector('.primary'),t=b.textContent;d.dataset.busy=1;n.readOnly=true;b.disabled=true;b.textContent='Vérification…';er('');const r=await claim(v),k=r!=='pris'&&isMain(v)?await secret():null;delete d.dataset.busy;n.readOnly=false;b.disabled=false;b.textContent=t;if(r==='pris'){er(`« ${v} » est déjà pris. Choisissez un autre pseudo.`);n.select();return;}
       if(k){er(k===' '?'':k);return;}st.name=v;if(r!=='ok')st.res=null;save();role();names();d.remove();});
     const c=d.querySelector('[type=button]');if(c)c.addEventListener('click',()=>{if(!d.dataset.busy)d.remove();});}
 
