@@ -8,6 +8,8 @@ Nantes et sa banlieue, d'Indre et Saint-Herblain à l'ouest jusqu'à Thouaré et
 
 Pistes cyclables : les bandes et pistes cyclables d'OpenStreetMap (environ 4 300 rues) sont peintes en vert, avec une ligne blanche discontinue et un pictogramme vélo ; les voitures roulent à côté, jamais dessus. Des cyclistes y circulent (ou au bord droit des rues sans bande) : ils pédalent, s'arrêtent aux feux rouges et freinent devant un obstacle. Percutés en voiture, ils tombent avec leur vélo (passant tué) et peuvent être fouillés ; frappés, ils chutent puis repartent vite. Ils se trouvent dans `js/bikes.js`.
 
+Vélos : F près d'un cycliste (même en marche) lui prend son vélo ; il tombe puis s'enfuit à pied. On peut aussi voler les vélos garés aux arceaux, sur des places de stationnement libres. Le vol compte comme un vol de véhicule (100 points, une étoile). On roule à 36 km/h, 50 en sprintant avec Maj, moins en montée ; il n'y a ni moteur ni compte-tours. À vélo, on renverse les passants sans les tuer, un choc à plus de 20 km/h fait tomber, et le sens interdit est permis dans les rues à 30 km/h ou moins. Le vélo laissé quelque part y reste (les quatre derniers véhicules quittés sont gardés). Réglages : `VELO` dans `js/rides.js`.
+
 Les immeubles ressemblent davantage à ceux de Nantes : tuffeau et ardoise dans le centre et les vieux quartiers, encadrements de fenêtres en tuffeau et volets aux couleurs nantaises sur les maisons, balcons à garde-corps sur les immeubles, toits de tuiles surtout au sud de la Loire (Rezé, Trentemoult).
 
 La ville est découpée en carrés de 420 m chargés autour du joueur et déchargés derrière lui (`stream()` dans `js/world.js`) : la mémoire reste raisonnable malgré la taille de la carte.
@@ -21,7 +23,7 @@ La ville est découpée en carrés de 420 m chargés autour du joueur et déchar
 | Espace | En tournant : déraper. Garder Z et la direction pour tenir la glisse, relâcher pour en sortir |
 | A / E / X | Clignotant gauche, droit, détresse |
 | B, souris | Regarder derrière, autour |
-| F | Descendre, monter, voler une voiture, une moto, un bus, un tram ou une voiture de police ; devant une porte : entrer, sortir |
+| F | Descendre, monter, voler une voiture, une moto, un vélo, un bus, un tram ou une voiture de police ; devant une porte : entrer, sortir |
 | V, à pied | Faire signe à un bus ; monter en passager dans un bus ou un tram arrêté |
 | À bord, en passager | F demander l'arrêt et descendre, Z S Q D marcher, Espace s'asseoir ou se lever |
 | À pied : Z S Q D, Maj, Espace, E ou clic | Se déplacer, courir vite, sauter, frapper |
@@ -29,6 +31,7 @@ La ville est découpée en carrés de 420 m chargés autour du joueur et déchar
 | O, dans un restaurant, un café, un bar ou une boulangerie | Ouvrir la carte, 1 à 6 pour choisir le plat, puis 1 sur place ou 2 à emporter (O ou Échap pour fermer) |
 | Dans l'eau | Z S Q D nager, Maj nager plus vite ; on sort en atteignant la rive |
 | K | Afficher ou masquer les commandes à l'écran |
+| À vélo : Z S Q D, Maj, Espace, H | Pédaler, freiner, tourner ; sprinter en danseuse ; bloquer la roue arrière ; sonnette |
 | T | Remettre la voiture sur la route |
 | H / M / Échap | Klaxon (sirène en voiture de police), son, pause |
 
@@ -50,7 +53,7 @@ Argent : on démarre avec 50 €, affichés au-dessus de la barre de vie. On en 
 
 À grande vitesse, une voiture qui passe le haut d'une côte peut décoller, plus ou moins selon la vitesse et la cassure de la pente ; l'atterrissage brutal abîme la voiture. Les sauts restent modestes ; en vol, une ombre reste au sol sous la voiture, la caméra la laisse monter un peu et de la poussière jaillit à l'atterrissage. À pied, on tombe à l'eau en marchant au-delà d'un quai ou d'un pont, et on tombe en heurtant un mur en plein sprint. Dans l'eau, on nage vraiment jusqu'à la rive, que ce soit après une chute ou après être sorti d'une voiture qui coule.
 
-Vie des véhicules : 300 pour les voitures, 500 pour la Lamborghini, 120 à 150 pour les motos, 800 pour les bus, 1000 pour le tram. À moto, un choc violent vous fait tomber. Le tram reste sur ses rails.
+Vie des véhicules : 300 pour les voitures, 500 pour la Lamborghini, 120 à 150 pour les motos, 60 pour les vélos, 800 pour les bus, 1000 pour le tram. À moto, un choc violent vous fait tomber. Le tram reste sur ses rails.
 
 On peut entrer dans tous les bâtiments qui ont une porte sur la rue : commerces, bars, restaurants, églises, musées, immeubles, maisons. Les commerces portent leur vrai nom et sont à leur vraie place ; leurs vitrines et leurs intérieurs sont inventés d'après le type de commerce, et varient d'un lieu à l'autre : taille de la pièce, couleur des murs, sol (parquet, tomettes, damier, carrelage, moquette), bois des meubles, disposition parfois en miroir, plantes, cadres et tapis. La taille des magasins suit celle du vrai bâtiment (largeur de la vitrine et profondeur mesurées sur la carte), d'une petite boutique de 6 m à un grand restaurant. Les chaises sont solides : on ne les traverse plus (sauf pour s'asseoir). La police vous suit à l'intérieur.
 
@@ -68,7 +71,7 @@ Dans l'onglet Parcours, il n'y a ni police ni aucun autre véhicule (ni circulat
 
 - Voitures : tableau `CARS` dans `js/cars.js`, faces avant et arrière dans `js/faces.js`.
 - Altitudes et enseignes : `data/plus.js`, produit par `tools/build_plus.py`. Relief : `js/relief.js`, enseignes : `js/signs.js`, personnage et vie : `js/foot.js`, corps et animations : `js/people.js`, dégâts et eau : `js/damage.js`.
-- Motos, tram et voiture de police volée : `js/rides.js`. Empreinte du code créateur : `CODE` dans `js/ui.js`.
+- Motos, vélo, tram et voiture de police volée : `js/rides.js`. Empreinte du code créateur : `CODE` dans `js/ui.js`.
 - Bus : `js/bus.js`. Vitrines et portes : `js/shops.js`. Intérieurs : `js/inside.js` (dimensions des pièces dans `DIM`). Force du dérapage : `drift()` dans `js/physics.js`.
 - Tramway et voyage en passager : `js/ride.js` (Citadis X05, Incentro, TFS ; affectation par ligne : `FLEET`). Bus : livrée Naolib dans `js/bus.js`, lignes réelles dans `data/bus.js` (produit par `tools/build_bus.py` depuis les relations OSM route=bus) et `js/lines.js`. Abris et poteaux d'arrêt : `shelter` et le bloc « arrêts de bus » dans `js/world.js`.
 - Grands monuments (`js/monuments.js`) : théâtre Graslin, basilique Saint-Nicolas, cathédrale, église Sainte-Croix, basilique Saint-Donatien, tour Bretagne, gare, tour LU, château des ducs de Bretagne (on entre dans la cour par le pont et le châtelet), cours Cambronne, monument aux 50 Otages, pont de la Motte Rouge, pont Saint-Mihiel (absent des rues OpenStreetMap car piéton : praticable grâce à `dry`), escorteur Maillé-Brézé, église Notre-Dame de Bon-Port, La Cigale, passage Pommeraye (on le traverse à pied ; paliers et marches : `marches()` dans `js/relief.js`), Anneaux de Buren et les deux grues Titan. Bombé des ponts : `motte()` et `bosse()` dans `js/relief.js`. Modèles détaillés posés sur l'empreinte OpenStreetMap, proportions relevées sur photos, construits à l'approche et éclairés la nuit. La table `DEF` donne pour chacun les bâtiments remplacés, l'axe, l'origine et la porte.
