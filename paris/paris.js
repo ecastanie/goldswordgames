@@ -3,8 +3,10 @@
 "use strict";
 
 const CLE = "goldsword-paris", DEPART = 500;
-let joueur = null;                                   // { pseudo, coins, total, gagnes, paris: [...] }
+let joueur = null;                                   // pseudo : celui de la page d'accueil (commun/pseudo.js)
+// { pseudo, coins, total, gagnes, paris: [...] }
 try { joueur = JSON.parse(localStorage.getItem(CLE)); } catch { /* sauvegarde illisible */ }
+joueur = { coins: DEPART, total: 0, gagnes: 0, paris: [], ...joueur, pseudo: Pseudo.nom };
 const enregistrer = () => { try { localStorage.setItem(CLE, JSON.stringify(joueur)); } catch { /* navigation privée */ } };
 
 const app = document.getElementById("app");
@@ -79,17 +81,6 @@ const perdu = r => Math.abs(r.gain).toFixed(1);
 
 // ------------------------------------------------------------ pages
 const pages = {
-  inscription() {
-    app.innerHTML = `<div class="auth-screen"><div class="auth-card"><div class="auth-logo">🎲</div><h1 class="auth-title">Paris</h1>
-      <p class="auth-subtitle">Choisis un pseudo — 500 pièces fictives offertes !</p>
-      <form class="auth-form"><div class="form-group"><label for="pseudo">Pseudo</label><input type="text" id="pseudo" placeholder="Ton pseudo" maxlength="20" autocomplete="off" required autofocus></div>
-      <button class="btn btn-primary btn-full">Jouer</button></form>
-      <p class="auth-link"><a href="../index.html">← Goldsword Games</a></p></div></div>`;
-    $("form").addEventListener("submit", e => {
-      e.preventDefault(); const pseudo = $("#pseudo").value.trim(); if (!pseudo) return;
-      joueur = { pseudo, coins: DEPART, total: 0, gagnes: 0, paris: [] }; enregistrer(); location.hash = "lobby"; afficher();
-    });
-  },
   lobby() {
     const carte = (h, cl, e, t, d, m, s = "") => `<a href="#${h}" class="game-card ${cl}" ${s}><div class="game-card-emoji">${e}</div><h3 class="game-card-title">${t}</h3><p class="game-card-desc">${d}</p><div class="game-card-multiplier">${m}</div></a>`;
     const stat = (v, t) => `<div class="stat-card"><span class="stat-value">${v}</span><span class="stat-label">${t}</span></div>`;
@@ -177,7 +168,7 @@ const pages = {
 };
 function afficher() {
   const p = location.hash.slice(1);
-  (joueur ? pages[Object.hasOwn(pages, p) && p !== "inscription" ? p : "lobby"] : pages.inscription)();
+  pages[Object.hasOwn(pages, p) ? p : "lobby"]();
   scrollTo(0, 0);
 }
 addEventListener("hashchange", afficher);

@@ -17,7 +17,7 @@ const touchesLues = () => ec.lire().filter(e => e.type === "touche").map(e => e.
 
 // ------------------------------------------------------------ sauvegarde
 const CLE = "goldsword-pong";
-const sauve = { unlocked: 0, current_level: 0, elo: 0, pseudo: "Joueur", ...lireSauvegarde(CLE, {}) };
+const sauve = { unlocked: 0, current_level: 0, elo: 0, ...lireSauvegarde(CLE, {}), pseudo: Pseudo.nom };   // pseudo : celui de la page d'accueil
 const enregistrer = () => ecrireSauvegarde(CLE, sauve);
 
 // ------------------------------------------------------------ dessin
@@ -304,7 +304,7 @@ async function classement() {
     await ec.image();
     for (const c of touchesLues()) {
       if (c === "Escape") { vivant = false; return; }
-      if (c === "n") { const p = await demanderTexte("Entrez votre pseudo", sauve.pseudo); if (p) { sauve.pseudo = p; enregistrer(); charger(); } }
+      if (c === "n") Pseudo.changer();
       if (c === "r" && (lignes || erreur)) charger();
     }
     ec.fond(ELO_FOND); centre("CLASSEMENT MONDIAL", T_LG, ELO_OR, 12); ec.ligne(GRIS, 30, 60, L - 30, 60);

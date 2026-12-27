@@ -43,7 +43,9 @@ new ResizeObserver(caler).observe(scene);
 // ------------------------------------------------------------ démarrage
 const etape = (n, t) => { document.getElementById("barre").value = n; document.getElementById("etape").textContent = t; };
 const script = src => new Promise((ok, non) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => non(new Error(src)); document.head.append(s); });
+globalThis.changerPseudo = () => Pseudo.changer();
 (async () => {
+  if (!Pseudo.nom) return;                             // la page se recharge dès que le pseudo est choisi
   try {
     etape(1, "Chargement de Python… (plus long la première fois)");
     await script(PYODIDE + "pyodide.js");
@@ -54,7 +56,8 @@ const script = src => new Promise((ok, non) => { const s = document.createElemen
     await installer(py, JEU, "");
     const s = (() => { try { return localStorage.getItem(CLE); } catch { return null; } })();
     globalThis.python = py;                            // pratique pour déboguer depuis la console
-    if (s) py.FS.writeFile("/jeu/progression.json", s);
+    let p = {}; try { p = JSON.parse(s) ?? {}; } catch { /* sauvegarde illisible */ }
+    py.FS.writeFile("/jeu/progression.json", JSON.stringify({ ...p, pseudo: Pseudo.nom }));   // pseudo de la page d'accueil
     py.canvas.setCanvas2D(canvas);
     ouvrirWorker();
     etape(4, "Installation de l'échiquier…");

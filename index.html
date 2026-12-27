@@ -72,6 +72,12 @@ header p{color:var(--dim);margin-top:10px;font-size:18px}
 .jouer{display:inline-block;align-self:flex-start;background:var(--gold);color:#1a1300;font-weight:700;text-decoration:none;padding:11px 20px;border-radius:10px}
 .jouer:hover{filter:brightness(1.08)}
 .jouer:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#joueur{margin-top:20px;display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:10px 14px}
+#joueur b{font-size:20px;overflow-wrap:anywhere}
+#joueur i{font:700 13px/1 inherit;font-size:13px;color:#1a1300;background:var(--gold);padding:5px 9px;border-radius:99px}
+#joueur button{font:inherit;font-weight:700;color:var(--gold);background:none;border:1px solid var(--gold);border-radius:10px;padding:8px 16px;cursor:pointer}
+#joueur button:hover{background:rgba(255,192,46,.12)}
+#joueur button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 footer{margin-top:48px;text-align:center;color:var(--dim);font-size:14px}
 </style>
 </head>
@@ -79,12 +85,25 @@ footer{margin-top:48px;text-align:center;color:var(--dim);font-size:14px}
 <header>
   <h1><span>Goldsword</span> Games</h1>
   <p>Des jeux vidéo à jouer directement dans le navigateur, sans rien installer.</p>
+  <div id="joueur"></div>
 </header>
 <main>
   <ul id="liste"></ul>
 </main>
 <footer>goldswordapps.com</footer>
+<script src="commun/pseudo.js"></script>
 <script>
+// pseudo du joueur, le même dans tous les jeux
+const joueur = document.getElementById("joueur");
+function afficherPseudo() {
+  joueur.innerHTML = Pseudo.nom ? `<span>Pseudo : <b></b></span>${Pseudo.createur ? "<i>Créateur</i>" : ""}<button type="button">Modifier</button>` : '<button type="button">Choisir mon pseudo</button>';
+  if (Pseudo.nom) joueur.querySelector("b").textContent = Pseudo.nom;
+  joueur.querySelector("button").onclick = async () => { if (await Pseudo.demander()) { afficherPseudo(); joueur.querySelector("button").focus(); } };
+}
+afficherPseudo();
+// un jeu renvoie ici avec #pseudo pour changer de pseudo
+const ouvrirPseudo = () => { if (location.hash === "#pseudo") { history.replaceState(null, "", location.pathname); joueur.querySelector("button").click(); } };
+ouvrirPseudo(); addEventListener("hashchange", ouvrirPseudo);
 const liste = document.getElementById("liste");
 for (const jeu of JEUX) {
   const li = document.createElement("li");

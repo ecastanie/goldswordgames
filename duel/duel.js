@@ -176,6 +176,12 @@ function choisirProfil(nom) {
   sauve.players[nom] ??= { name: nom, elo: 0, wins: 0, losses: 0, achievements: [], win_streak: 0, br_xp: 0, br_level: 1, br_games: 0, br_wins: 0, br_kills_total: 0, br_best_placement: 10 };
   enregistrer();
 }
+// le joueur porte le pseudo de la page d'accueil ; s'il en change, sa progression le suit
+if (Pseudo.nom && Pseudo.nom !== sauve.current) {
+  const p = profil();
+  if (p && !sauve.players[Pseudo.nom]) { p.name = Pseudo.nom; sauve.players[Pseudo.nom] = p; delete sauve.players[sauve.current]; }
+  choisirProfil(Pseudo.nom);
+}
 function nouveauxSucces(p, moi, lui, retard) {
   const g = moi > lui, ok = {
     first_win: g && p.wins >= 1, wins_10: p.wins >= 10, wins_50: p.wins >= 50, wins_100: p.wins >= 100,
@@ -467,9 +473,6 @@ const jeu = {
 };
 
 (async () => {
-  if (!profil()) {
-    decor(jeu.theme); message("DUEL AU PISTOLET", JAUNE);
-    choisirProfil(await demanderTexte("Entrez votre nom", "", 16, false));
-  }
+  if (!Pseudo.nom) { decor(jeu.theme); return message("DUEL AU PISTOLET", JAUNE); }   // la page se recharge dès que le pseudo est choisi
   for (;;) { await ec.image(); jeu.evenements(); jeu.maj(); jeu.dessiner(); }
 })();

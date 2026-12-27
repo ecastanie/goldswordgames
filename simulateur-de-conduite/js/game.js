@@ -1,6 +1,6 @@
 'use strict';
 const fmtP = n => Math.round(n).toLocaleString('fr-FR').replace(/\s/g, '\u202f') + ' points', $ = s => document.querySelector(s), fmtT = s => `${s / 60 | 0}:${String(Math.floor(s % 60)).padStart(2, '0')}`, fmtD = d => d >= 1000 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(d / 10) * 10 + ' m';
-const SAVE = (() => { let d = {}; try { d = JSON.parse(localStorage.getItem('nantes-conduite') || '{}'); } catch (e) { } return Object.assign({ car: 'clio', col: {}, best: {}, opt: {} }, d); })(); const save = () => { try { localStorage.setItem('nantes-conduite', JSON.stringify(SAVE)); } catch (e) { } };
+const SAVE = (() => { let d = {}; try { d = JSON.parse(localStorage.getItem('nantes-conduite') || '{}'); } catch (e) { } return Object.assign({ car: 'clio', col: {}, best: {}, opt: {} }, d); })(); if (Pseudo.createur) SAVE.crea = 1; const save = () => { try { localStorage.setItem('nantes-conduite', JSON.stringify(SAVE)); } catch (e) { } };
 const OPT = SAVE.opt = Object.assign({ q: 1, voice: 1, snd: 1, auto: 1, line: 1 }, SAVE.opt); OPT.auto = 1;   /* boîte automatique uniquement */
 /* lieux de départ de la balade */
 const SPOTS = [['Centre-ville', [158, -386]], ['Château', [627, -142]], ['Île de Nantes', [-38, 1033]], ['Quai de la Fosse', [-587, 449]], ['Grande ligne droite', [867, 312]], ['Jules-Verne', [1475, -2209]]];

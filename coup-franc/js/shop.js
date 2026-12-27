@@ -363,6 +363,7 @@ void main(){float a=vU.x,v=vU.y,s=vU.z,b=abs(v),al=0.,ad=1.;vec3 c=vec3(1.);
   function apply(){setBall();setSky();setStade();setLawn();}
 
   /* --- pseudos : un seul joueur par pseudo, réservé dans la base du jeu --- */
+  const commun=!window.claude&&window.Pseudo||null; // sur le site : pseudo choisi sur la page d'accueil (commun/pseudo.js)
   const MAIN='goldsword',norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,''),keyOf=s=>[...norm(s)].map(c=>/[a-z0-9]/.test(c)?c:'~'+c.codePointAt(0).toString(16)).join('');
   const isMain=s=>keyOf(s).replace(/[0134578]/g,c=>({0:'o',1:'l',3:'e',4:'a',5:'s',7:'t',8:'b'}[c]))===MAIN;
   const wait=(p,ms)=>Promise.race([p,new Promise((_,n)=>setTimeout(()=>n(new Error('délai')),ms))]);
@@ -371,7 +372,7 @@ void main(){float a=vU.x,v=vU.y,s=vU.z,b=abs(v),al=0.,ad=1.;vec3 c=vec3(1.);
   const server=()=>srv||(srv=(async()=>{if(!window.claude||!claude.use)return null;const [db,u]=await Promise.all([claude.use('db'),claude.use('user')]);const [uid,own]=u?await Promise.all([u.id(),u.isOwner()]):[];
     mine=own===true&&uid?uid:null;if(own===true||own===false){if(!own){X.normal();if(st.wasC)st.pass={};st.wasC=false;}save();}role();return db?{db,uid}:null;})().catch(()=>null));
   // créateur : le compte vérifié, le pseudo goldsword ET le code secret déjà donné sur cet appareil
-  function role(){const c=!!mine&&st.code===mine&&keyOf(st.name||'')===MAIN;X.levels(c);if(c===!!st.creator)return;st.creator=c;save();names();labels();apply();X.changed();if(open)render();}
+  function role(){const c=commun?commun.createur:!!mine&&st.code===mine&&keyOf(st.name||'')===MAIN;X.levels(c);if(c===!!st.creator)return;st.creator=c;save();names();labels();apply();X.changed();if(open)render();}
   // 'ok' réservé, 'pris' déjà à quelqu'un d'autre, 'plus tard' base injoignable
   async function claim(name){const s=await wait(server(),9000).catch(()=>null);if(isMain(name)&&!mine)return 'pris';if(!s)return 'plus tard';const key=keyOf(name),d=s.db.doc('pseudos/'+key);
     try{if(!s.uid){const q=await wait(d.get(),9000);return q.exists?'pris':'plus tard';}const taken=q=>{const v=q.exists&&q.data();return v&&v.owner&&v.owner!==s.uid;};let q=await wait(d.get(),9000);if(taken(q))return 'pris';if(!(q.exists&&q.data().owner===s.uid&&q.data().name===name)){const l=await wait(d.acquire({holder:s.uid+':'+Math.random().toString(36).slice(2),ttlMs:8000}),9000);q=await wait(d.get(),9000);if(taken(q)||!l.acquired)return 'pris';await wait(d.set({name,owner:s.uid}),9000);}
@@ -379,11 +380,11 @@ void main(){float a=vU.x,v=vU.y,s=vU.z,b=abs(v),al=0.,ad=1.;vec3 c=vec3(1.);
   // code secret du créateur : seule son empreinte est gardée, dans l'espace privé de son compte
   const codeDoc=async()=>(await server()).db.doc('data/users/'+mine+'/createur');
   const hash=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(mine+'|'+t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
-  async function sync(){await server();if(!st.name)return;if(!window.claude){names();return;} // hors de Claude, aucune base à consulter : le pseudo déjà enregistré est gardé
+  async function sync(){if(commun){role();names();return;}await server();if(!st.name)return;
 
     const was=st.name,r=await claim(was);if(st.name!==was)return;if(r==='pris'){st.name='';st.res=null;save();role();names();askName(`Le pseudo « ${was} » est déjà pris par un autre joueur. Choisissez-en un autre.`);}else names();}
   function names(){document.querySelectorAll('.me-name').forEach(p=>{p.hidden=!st.name;p.querySelector('span').textContent=st.name||'';p.querySelector('.crea').hidden=!st.creator;});}
-  function askName(msg){if($('#pseudo'))return;const first=!st.name,d=document.createElement('section');d.id='pseudo';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','pseudo-t');
+  function askName(msg){if(commun){if(st.name)commun.changer();return;}if($('#pseudo'))return;const first=!st.name,d=document.createElement('section');d.id='pseudo';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','pseudo-t');
     d.innerHTML=`<form novalidate><h2 id="pseudo-t">${msg?'Nouveau pseudo':first?'Bienvenue !':'Changer de pseudo'}</h2><label for="pseudo-in">Choisissez votre pseudo, de 2 à 16 caractères. Chaque pseudo est unique. Évitez votre vrai nom.</label><input id="pseudo-in" maxlength="16" autocomplete="off" spellcheck="false"><div id="pseudo-cb" hidden><label for="pseudo-code"></label><input id="pseudo-code" type="password" maxlength="30" autocomplete="off"></div><p id="pseudo-err" role="alert"></p><button class="btn primary big">${first?'Jouer':'Enregistrer'}</button>${first?'':'<button type="button" class="btn">Annuler</button>'}</form>`;
     document.body.appendChild(d);const n=$('#pseudo-in'),cb=$('#pseudo-cb'),co=$('#pseudo-code'),er=t=>{$('#pseudo-err').textContent=t;(cb.hidden?n:co).focus();};n.addEventListener('input',()=>{cb.hidden=true;co.value='';});n.value=st.name||'';n.focus();if(typeof msg==='string')er(msg);
     // null : code accepté ; sinon le message à afficher
@@ -463,7 +464,7 @@ button.coin{background:none;border:0;padding:4px;cursor:pointer}.pack-n{font-fam
     // créateur : seulement si le compte a été vérifié, jamais deviné
     st.wasC=!!st.wasC||!!st.creator&&!st.code;delete st.crOk;
     // pseudos redemandés une fois à tout le monde
-    if(!(st.nv>=2)||st.nv<3&&isMain(st.name||'')){st.name='';st.res=null;}st.nv=3;st.creator=false;save(); // redevient créateur dès que le compte est vérifié
+    if(!(st.nv>=2)||st.nv<3&&isMain(st.name||'')){st.name='';st.res=null;}st.nv=3;st.creator=false;if(commun)st.name=commun.nom;save(); // redevient créateur dès que le compte est vérifié
     X.scene.traverse(n=>{if(n.isHemisphereLight)hemi=n;else if(n.isDirectionalLight){if(n.castShadow)sun=n;else fill=n;}else if(n.isPoints)stars=n;else if(n.isMesh&&n.geometry.parameters&&n.geometry.parameters.radius===450)dome=n;});
     const L=l=>['#'+l.color.getHexString(),l.intensity];base={sky:dome.material.map,fog:'#'+X.scene.fog.color.getHexString(),hemi:L(hemi),sun:L(sun),fill:L(fill),stars:stars.material.opacity};
     fx=particles(3000);rib=ribbon();solids();

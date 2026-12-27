@@ -157,7 +157,7 @@ def other(c):
     return "b" if c == "w" else "w"
 
 
-CREATOR_PSEUDO = "Gold"          # le créateur du jeu : badge « CRÉATEUR » à côté de son pseudo
+CREATOR_PSEUDO = "Goldsword" if plateforme.WEB else "Gold"          # le créateur du jeu : badge « CRÉATEUR » à côté de son pseudo
 
 
 def is_creator(name):
@@ -954,7 +954,7 @@ class MenuScene(Scene):
         self.elo_cards = [pygame.Rect(80, 196 + i * 150, 440, 134) for i in range(len(CATEGORIES))]
         self.elo_offsets = [0.0] * len(CATEGORIES)
         self.buttons = [
-            Button((W - 160, 60, 100, 34), "Modifier", lambda: app.go(NameScene(app, first=False)),
+            Button((W - 152, 52, 92, 28), "Modifier", plateforme.changer_pseudo if plateforme.WEB else lambda: app.go(NameScene(app, first=False)),
                    font=a.f_tiny_b),
             Button((80, H - 62, 140, 42), "Quitter", app.quit),
             Button((236, H - 62, 180, 42), "Boutique", lambda: app.go(ShopScene(app)), selected=True),
