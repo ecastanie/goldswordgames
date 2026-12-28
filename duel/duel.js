@@ -280,6 +280,8 @@ class BattleRoyale {
 }
 
 // ============================================================ jeu
+// le créateur passe d'un niveau à l'autre sans avoir à gagner : touches B et N, ou les deux boutons en bas
+const B_AVANT = new Rect(10, H - 38, 176, 28), B_APRES = new Rect(L - 186, H - 38, 176, 28), EN_TEST = ["decompte", "combat", "fin_manche", "bilan"];
 const caseMap = i => new Rect((L - 8 * 102) / 2 + (i % 8) * 102, 240 + Math.floor(i / 8) * 88, 90, 80);     // vignette de la page « Maps »
 const jeu = {
   etat: "menu", joueur: new Joueur(), adv: [new Adversaire()], moi: 0, lui: 0, retard: 0, theme: RANK_THEMES.Plastique, obstacles: [], defile: 0, debut: 0,
@@ -324,8 +326,15 @@ const jeu = {
     else if (t === "Battle Royale") { if (br) { this.br = new BattleRoyale(this.joueur); this.etat = "br"; this.debut = maintenant(); } }
     else { this.etat = t; this.defile = 0; }
   },
+  saut(e) {
+    if (!Pseudo.createur || !this.test || !EN_TEST.includes(this.etat)) return false;
+    const d = e.cle === "b" || e.type === "clic" && B_AVANT.contient(e.x, e.y) ? -1 : e.cle === "n" || e.type === "clic" && B_APRES.contient(e.x, e.y) ? 1 : 0;
+    if (d) this.partie(RANKS[borne(RANKS.findIndex(r => r[1] === this.test) + d, 0, RANKS.length - 1)][1]);
+    return !!d;
+  },
   evenements() {
     for (const e of ec.lire()) {
+      if (this.saut(e)) continue;
       const page = this.boutons.slice(2).some(b => b[0] === this.etat);
       if (e.type === "clic") {
         if (this.etat === "menu") { const b = this.boutons.find(b => b[1].contient(e.x, e.y)); if (b) this.menu(b[0]); }
@@ -388,6 +397,7 @@ const jeu = {
       sousTitre(this.moi >= MANCHES || this.lui >= MANCHES ? "ENTRÉE ou clic pour continuer" : "ENTRÉE ou clic pour la manche suivante");
     } else if (this.pages[e]) this.pages[e].call(this);
     if (this.boutons.slice(2).some(b => b[0] === e)) bouton(RETOUR, "Retour");
+    if (Pseudo.createur && this.test && EN_TEST.includes(e)) { bouton(B_AVANT, "◀ Niveau (B)"); bouton(B_APRES, "Niveau (N) ▶"); ctr(`Niveau ${RANKS.findIndex(r => r[1] === this.test) + 1} / ${RANKS.length} : ${this.test}`, PETIT, BLANC, H - 24); }
   },
   pages: {
     menu() {
@@ -397,7 +407,7 @@ const jeu = {
       ec.rect([40, 40, 40], MX - w / 2 - 12, 180, w + 24, 24, { rayon: 8 }); ctr(t, PETIT, c, 192);
       for (const [t, r] of this.boutons) {
         const gris = (t === "Jouer" && br && !Pseudo.createur) || (t === "Battle Royale" && !br);
-        bouton(r, t, { gris });
+        bouton(r, t === "Maps" && Pseudo.createur ? "Niveaux" : t, { gris });
         if (gris && t !== "Jouer") ec.texte(`[${ELO_BR} ELO]`, VERROU, [60, 60, 60], r.right + 8, r.y + 9);
       }
     },
@@ -438,7 +448,7 @@ const jeu = {
       });
     },
     Maps() {
-      message("APERÇU DES MAPS", JAUNE);
+      message(Pseudo.createur ? "CHOISIR LE NIVEAU" : "APERÇU DES MAPS", JAUNE);
       const mw = 90, mh = 60, sx = mw / L, sy = mh / (H - HUD), sol0 = Math.trunc((SOL - HUD) * sy), x0 = (L - 8 * 102) / 2;
       ec.rect([40, 40, 40], x0 - 6, 234, 8 * 102, 180, { rayon: 6 });
       RANKS.forEach(([, nom, c], i) => {
@@ -447,7 +457,7 @@ const jeu = {
         for (const [, ox, oy, ow, oh] of RANK_OBSTACLES[nom]) ec.rect(trait, x + Math.trunc(ox * sx), y + Math.trunc((oy - HUD) * sy), Math.max(2, Math.trunc(ow * sx)), Math.max(2, Math.trunc(oh * sy)));
         ec.rect([200, 200, 200], x, y, mw, mh, { trait: Pseudo.createur && caseMap(i).contient(ec.souris.x, ec.souris.y) ? 3 : 1 }); ctr(nom, PETIT, c, y + mh + 10, x + mw / 2);
       });
-      if (Pseudo.createur) ctr("Créateur : clique sur une map pour la tester (ÉCHAP pour quitter le test)", MOYEN, [50, 50, 50], 150);
+      if (Pseudo.createur) ctr("Clique sur un niveau pour le tester (ÉCHAP pour quitter le test)", MOYEN, [50, 50, 50], 150);
     },
     Achievements() {
       message("ACHIEVEMENTS", JAUNE);

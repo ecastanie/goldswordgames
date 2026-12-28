@@ -21,6 +21,27 @@ const sauve = { unlocked: 0, current_level: 0, elo: 0, ...lireSauvegarde(CLE, {}
 const enregistrer = () => ecrireSauvegarde(CLE, sauve);
 const niveauOuvert = () => Pseudo.createur ? 49 : sauve.unlocked;                       // le créateur a tous les niveaux et le mode ELO
 
+// le créateur passe d'un niveau à l'autre sans avoir à gagner : touches B et N, ou les deux boutons en haut
+const B_AVANT = new Rect(8, 8, 118, 30), B_APRES = new Rect(L - 126, 8, 118, 30);
+const sautCreateur = e => !Pseudo.createur ? null : e.cle === "b" || e.type === "clic" && B_AVANT.contient(e.x, e.y) ? "avant" : e.cle === "n" || e.type === "clic" && B_APRES.contient(e.x, e.y) ? "apres" : null;
+function boutonsCreateur() {
+  if (!Pseudo.createur) return;
+  for (const [r, t] of [[B_AVANT, "◀ Niveau (B)"], [B_APRES, "Niveau (N) ▶"]]) {
+    ec.rect([40, 40, 60], r.x, r.y, r.w, r.h, { rayon: 6 }); ec.rect(ELO_OR, r.x, r.y, r.w, r.h, { trait: 1, rayon: 6 });
+    ec.texte(t, T_XS, BLANC, r.x + (r.w - ec.largeur(t, T_XS)) / 2, r.y + 7);
+  }
+}
+
+// 650 ms de compte à rebours ; le créateur peut déjà changer de niveau ou quitter
+async function patienter(saut) {
+  if (saut) boutonsCreateur();
+  for (const fin = performance.now() + 650; performance.now() < fin;) {
+    await ec.image();
+    for (const e of ec.lire()) { const s = saut && Pseudo.createur && (e.cle === "Escape" ? "menu" : sautCreateur(e)); if (s) return s; }
+  }
+  return null;
+}
+
 // ------------------------------------------------------------ dessin
 function halo(r, c, rayon, alpha) { ec.rect(c, r.x - rayon, r.y - rayon, r.w + 2 * rayon, r.h + 2 * rayon, { alpha: alpha / 255 }); }
 function decor(cfg) {
@@ -110,20 +131,20 @@ function frapper(balle, raquette, gauche) {
 
 // ------------------------------------------------------------ une manche (commune aux niveaux et au mode ELO)
 class Terrain {
-  constructor(cfg, scores) {
-    this.cfg = cfg; this.dessinerScores = scores;
+  constructor(cfg, scores, saut = false) {
+    this.cfg = cfg; this.saut = saut; this.dessinerScores = scores;
     this.balle = new Balle(cfg); this.moi = new Raquette(28, cfg); this.lui = new Raquette(L - 28 - RAQUETTE_L, cfg);
     this.ia = new IA(this.lui, cfg); this.images = 0;
   }
   dessiner() {
-    decor(this.cfg); this.moi.dessiner(BLANC); this.lui.dessiner(this.cfg.accent); this.balle.dessiner(); this.dessinerScores();
+    decor(this.cfg); this.moi.dessiner(BLANC); this.lui.dessiner(this.cfg.accent); this.balle.dessiner(); this.dessinerScores(); if (this.saut) boutonsCreateur();
   }
-  /* Joue jusqu'au prochain point. Renvoie "moi", "lui" ou "menu". */
+  /* Joue jusqu'au prochain point. Renvoie "moi", "lui", "menu", ou "avant" / "apres" (créateur). */
   async point() {
     let pause = false;
     for (;;) {
       await ec.image();
-      for (const c of touchesLues()) { if (c === "Escape") return "menu"; if (c === "p") pause = !pause; }
+      for (const e of ec.lire()) { const s = this.saut && sautCreateur(e); if (s) return s; if (e.cle === "Escape") return "menu"; if (e.cle === "p") pause = !pause; }
       if (pause) { this.dessiner(); centre("PAUSE  —  P pour reprendre", T_MD, BLANC, H / 2 - 14); continue; }
       if (ec.tenue("ArrowUp", "w", "z")) this.moi.bouger(-this.moi.vitesse);
       if (ec.tenue("ArrowDown", "s")) this.moi.bouger(this.moi.vitesse);
@@ -147,12 +168,11 @@ function scores(moi, lui, accent) {
 async function partie(n) {
   const cfg = niveaux[n];
   let moi = n >= 49 ? 4 : n >= 47 ? 3 : n >= 45 ? 2 : 0, lui = 0;
-  const t = new Terrain(cfg, () => { scores(moi, lui, cfg.accent); centre(`Niveau ${n + 1} — ${cfg.name}   |   ÉCHAP menu   P pause`, T_XS, GRIS, H - 22); });
-  for (let i = 3; i > 0; i--) { ec.fond(cfg.bg); centre(String(i), T_XL, BLANC, H / 2 - 40); await ec.attendre(650); }
-  ec.lire();
+  const t = new Terrain(cfg, () => { scores(moi, lui, cfg.accent); centre(`Niveau ${n + 1} — ${cfg.name}   |   ÉCHAP menu   P pause`, T_XS, GRIS, H - 22); }, true);
+  for (let i = 3; i > 0; i--) { ec.fond(cfg.bg); centre(String(i), T_XL, BLANC, H / 2 - 40); const s = await patienter(true); if (s) return s; }
   for (;;) {
     const r = await t.point();
-    if (r === "menu") return "menu";
+    if (r !== "moi" && r !== "lui") return r;
     if (r === "moi") moi++; else lui++;
     if (moi >= SCORE_MAX) return resultat(true, n, moi, lui, cfg);
     if (lui >= SCORE_MAX) return resultat(false, n, moi, lui, cfg);
@@ -163,7 +183,8 @@ async function resultat(gagne, n, moi, lui, cfg) {
   const dernier = n >= niveaux.length - 1;
   for (;;) {
     await ec.image();
-    for (const c of touchesLues()) {
+    for (const e of ec.lire()) {
+      const c = e.cle, s = sautCreateur(e); if (s) return s;
       if (VALIDER.includes(c)) return gagne && !dernier ? "suivant" : "menu";
       if (c === "r") return "rejouer";
       if (c === "Escape") return "menu";
@@ -175,6 +196,7 @@ async function resultat(gagne, n, moi, lui, cfg) {
     if (gagne) { centre(dernier ? "Vous avez terminé tous les niveaux !" : "ENTRÉE — Niveau suivant", T_SM, dernier ? JAUNE : cfg.accent, y); y += 36; }
     centre("R — Rejouer ce niveau", T_SM, BLANC, y);
     centre("ÉCHAP — Menu principal", T_SM, GRIS, y + 34);
+    boutonsCreateur();
   }
 }
 async function choisirNiveau() {
@@ -182,7 +204,12 @@ async function choisirNiveau() {
   let sel = sauve.current_level;
   for (;;) {
     await ec.image();
-    for (const c of touchesLues()) {
+    for (const e of ec.lire()) {
+      const c = e.cle, clic = e.type === "clic" ? Math.floor((e.y - 84) / 68) : -1;
+      if (e.type === "molette") sel = borne(sel + e.sens, 0, 49);
+      if (e.type === "clic" && e.y < 84) sel = Math.max(0, sel - 7);              // ▲ et ▼ : sept niveaux d'un coup
+      else if (clic >= 7 && e.y < H - 28) sel = Math.min(49, sel + 7);
+      else if (clic >= 0 && clic < 7 && Math.abs(e.x - L / 2) < 220) { const i = borne(sel - 3, 0, 43) + clic; if (i <= ouverts) return i; sel = i; }
       if (c === "ArrowUp") sel = (sel + 49) % 50;
       if (c === "ArrowDown") sel = (sel + 1) % 50;
       if (VALIDER.includes(c) && sel <= ouverts) return sel;
@@ -200,7 +227,7 @@ async function choisirNiveau() {
     }
     if (debut > 0) centre("▲", T_XS, GRIS, 70);
     if (debut < 43) centre("▼", T_XS, GRIS, 562);
-    centre("↑↓ Choisir    ENTRÉE Jouer    ÉCHAP Retour", T_XS, GRIS, H - 20);
+    centre("Clique sur un niveau, ou ↑↓ puis ENTRÉE    ÉCHAP Retour", T_XS, GRIS, H - 20);
   }
 }
 
@@ -245,19 +272,19 @@ async function partieElo(test = null) {
   const t = new Terrain(cfg, () => {
     scores(moi, lui, ELO_OR); centre(`${sm}  —  ${sl}`, T_SM, GRIS, 18);
     centre(`${nom}  ${elo} ELO   |   ÉCHAP menu   P pause`, T_XS, coul, H - 22);
-  });
+  }, test !== null);
   const compte = async () => {
     for (let i = 3; i > 0; i--) {
       ec.fond(ELO_FOND); ec.ligne(GRIS, L / 2, 0, L / 2, H);
       centre(String(i), T_XL, ELO_OR, H / 2 - 40); centre(`Sets  ${sm} — ${sl}`, T_SM, GRIS, H / 2 + 30);
-      centre(`${nom}  —  ELO ${elo}`, T_SM, coul, H - 28); await ec.attendre(650);
+      centre(`${nom}  —  ELO ${elo}`, T_SM, coul, H - 28); const s = await patienter(test !== null); if (s) return s;
     }
-    ec.lire();
+    return null;
   };
-  await compte();
+  const s0 = await compte(); if (s0) return s0;
   for (;;) {
     const r = await t.point();
-    if (r === "menu") return "menu";
+    if (r !== "moi" && r !== "lui") return r;
     if (r === "moi") moi++; else lui++;
     if (moi < SCORE_MAX && lui < SCORE_MAX) { await t.flash(); continue; }
     const gagne = moi >= SCORE_MAX;
@@ -273,14 +300,14 @@ async function partieElo(test = null) {
     centre(`${sm}  —  ${sl}`, T_XL, BLANC, H / 2 + 10); centre("sets", T_SM, GRIS, H / 2 + 70);
     await ec.attendre(1500);
     moi = lui = 0; t.relancer(); t.moi.recentrer(); t.lui.recentrer();
-    await compte();
+    const s = await compte(); if (s) return s;
   }
 }
 async function resultatElo(gagne, avant, apres, sm, sl, test = false) {
   const diff = apres - avant, [n0] = rang(avant), [n1, c1] = rang(apres);
   for (;;) {
     await ec.image();
-    for (const c of touchesLues()) { if (VALIDER.includes(c)) return "rejouer"; if (c === "Escape" || c === "r") return "menu"; }
+    for (const e of ec.lire()) { const c = e.cle, s = test && sautCreateur(e); if (s) return s; if (VALIDER.includes(c)) return "rejouer"; if (c === "Escape" || c === "r") return "menu"; }
     ec.fond(ELO_FOND); ec.ligne([40, 38, 30], L / 2, 0, L / 2, H);
     centre(gagne ? "VICTOIRE !" : "DÉFAITE", T_XL, gagne ? VERT : ROUGE, H / 2 - 160);
     centre(`${sm}  —  ${sl}`, T_LG, BLANC, H / 2 - 80);
@@ -288,6 +315,7 @@ async function resultatElo(gagne, avant, apres, sm, sl, test = false) {
     else centre(`ELO : ${avant}  →  ${apres}  (${diff >= 0 ? "+" : ""}${diff})`, T_MD, ELO_OR, H / 2 - 20);
     centre(n0 === n1 ? n1 : `${apres > avant ? "PROMOTION" : "RELÉGATION"}  ${n0} → ${n1}`, T_MD, c1, H / 2 + 30);
     centre("ENTRÉE — Rejouer", T_SM, BLANC, H / 2 + 85); centre("ÉCHAP — Menu principal", T_SM, GRIS, H / 2 + 119);
+    if (test) boutonsCreateur();
   }
 }
 async function tableauElo() {
@@ -391,12 +419,16 @@ async function menu() {
     if (action === "Jouer" || action === "Choisir le niveau") {
       for (let r = "rejouer"; r !== "menu";) {
         r = await partie(sauve.current_level);
+        if (r === "avant" || r === "apres") { sauve.current_level = borne(sauve.current_level + (r === "avant" ? -1 : 1), 0, 49); enregistrer(); }
         if (r === "suivant") { sauve.current_level = Math.min(sauve.current_level + 1, 49); sauve.unlocked = Math.max(sauve.unlocked, sauve.current_level); enregistrer(); }
       }
     }
     if (action === "Mode ELO") {
-      const test = Pseudo.createur ? await choisirRang() : null;
-      if (test !== undefined) while (await partieElo(test) === "rejouer");
+      let test = Pseudo.createur ? await choisirRang() : null;
+      if (test !== undefined) for (let r = "rejouer"; r !== "menu";) {
+        r = await partieElo(test);
+        if (r === "avant" || r === "apres") test = ELO_RANKS[borne(rangIdx(test) + (r === "avant" ? -1 : 1), 0, ELO_RANKS.length - 1)][0];
+      }
     }
     if (action === "Gains d'ELO") await tableauElo();
     if (action === "Classement") await classement();
